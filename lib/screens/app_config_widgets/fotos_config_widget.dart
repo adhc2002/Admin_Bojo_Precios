@@ -117,7 +117,6 @@ class _FotosConfigWidgetState extends State<FotosConfigWidget> {
           Text('Crea flyers con imágenes o banners de texto. Puedes agregarles links para que el cliente vaya a WhatsApp, Instagram o páginas web al tocarlos.', style: GoogleFonts.inter(color: Colors.grey[600], fontSize: 13)),
           const SizedBox(height: 25),
 
-          // Contenedor responsivo
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(color: const Color(0xFFF9FAFB), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey[200]!)),
@@ -130,7 +129,6 @@ class _FotosConfigWidgetState extends State<FotosConfigWidget> {
           Text('Cartelera Actual en Vivo', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.blueGrey)),
           const SizedBox(height: 15),
 
-          // GALERÍA
           SizedBox(
             height: 190,
             child: StreamBuilder<DocumentSnapshot>(
@@ -162,7 +160,7 @@ class _FotosConfigWidgetState extends State<FotosConfigWidget> {
   List<Widget> _buildFormulario(bool isMobile) {
     return [
       Expanded(
-        flex: isMobile ? 0 : 1, // En celular no usa Expanded para no romper
+        flex: isMobile ? 0 : 1, 
         child: Column(
           children: [
             SegmentedButton<String>(
