@@ -26,7 +26,7 @@ class AdminApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primarySwatch: Colors.blueGrey,
-        scaffoldBackgroundColor: const Color(0xFFF4F6F8), // Un gris muy claro de fondo
+        scaffoldBackgroundColor: const Color(0xFFF4F6F8), 
         useMaterial3: true,
       ),
       home: const DashboardScreen(),
