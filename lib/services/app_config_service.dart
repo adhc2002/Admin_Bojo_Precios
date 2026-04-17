@@ -5,21 +5,17 @@ import 'package:flutter/foundation.dart';
 
 class AppConfigService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
-  // Usaremos un solo documento llamado 'principal' para guardar todo
   final String _collection = 'configuracion_app';
   final String _docId = 'principal';
 
-  // 1. OBTENER STREAM (Para ver los cambios en tiempo real en la PC)
   Stream<DocumentSnapshot> getConfigStream() {
     return _db.collection(_collection).doc(_docId).snapshots();
   }
 
-  // 2. OBTENER DATOS UNA VEZ (Para llenar los formularios inicialmente)
   Future<DocumentSnapshot> getConfigData() async {
     return _db.collection(_collection).doc(_docId).get();
   }
 
-  // 3. GUARDAR EL MENSAJE DEL DÍA
   Future<void> saveMensajeDelDia(String mensaje, bool mostrar) async {
     await _db.collection(_collection).doc(_docId).set({
       'mensaje_del_dia': mensaje,
@@ -27,9 +23,7 @@ class AppConfigService {
     }, SetOptions(merge: true)); // ¡Merge es vital!
   }
 
-  // 4. AGREGAR FOTO DE SERVICIO/INFORMACIÓN
   Future<void> addFotoInformativa(String imageUrl, String titulo) async {
-    // Creamos un objeto limpio para la foto
     final nuevaFoto = {
       'id': DateTime.now().millisecondsSinceEpoch.toString(), // ID único basado en tiempo
       'imageUrl': imageUrl,
@@ -37,13 +31,11 @@ class AppConfigService {
       'fecha_subida': Timestamp.now(),
     };
 
-    // arrayUnion añade el objeto a la lista invisible 'fotos_informativas'
     await _db.collection(_collection).doc(_docId).set({
       'fotos_informativas': FieldValue.arrayUnion([nuevaFoto])
     }, SetOptions(merge: true));
   }
 
-  // 5. ELIMINAR FOTO DE SERVICIO
   Future<void> deleteFotoInformativa(Map<String, dynamic> fotoAEliminar) async {
     // arrayRemove busca el objeto EXACTO y lo borra de la lista
     await _db.collection(_collection).doc(_docId).update({
@@ -51,14 +43,12 @@ class AppConfigService {
     });
   }
 
-  // 6. GUARDAR "ACERCA DE NOSOTROS"
   Future<void> saveAcercaDeNosotros(String texto) async {
     await _db.collection(_collection).doc(_docId).set({
       'acerca_de_nosotros': texto,
     }, SetOptions(merge: true));
   }
  
-  // 7. GUARDAR TEMA DINÁMICO DE LA APP
   Future<void> saveTemaApp(String nombreTema, int colorPrimario, int colorSecundario, String fondoUrl) async {
     await _db.collection(_collection).doc(_docId).set({
       'tema': {
@@ -71,7 +61,6 @@ class AppConfigService {
     }, SetOptions(merge: true));
   }
 
-  // 8. GUARDAR BOTONES RÁPIDOS (CANTIDADES)
   Future<void> saveBotonesRapidos(List<Map<String, dynamic>> botonesPeso, List<Map<String, dynamic>> botonesUnidad) async {
     await _db.collection(_collection).doc(_docId).set({
       'botones_rapidos': {
@@ -81,7 +70,6 @@ class AppConfigService {
     }, SetOptions(merge: true));
   }
 
-  // 8. GUARDAR FONDOS DINÁMICOS POR HORA
   Future<void> saveFondosPorHora(String manana, String tarde, String noche) async {
     await _db.collection(_collection).doc(_docId).set({
       'fondos_dinamicos': {
@@ -92,16 +80,11 @@ class AppConfigService {
     }, SetOptions(merge: true));
   }
 
-  // 9. GUARDAR NÚMEROS DE WHATSAPP
   Future<void> saveNumerosWhatsapp(List<Map<String, dynamic>> numeros) async {
     await _db.collection(_collection).doc(_docId).set({
       'numeros_whatsapp': numeros,
     }, SetOptions(merge: true));
   }
-// ==========================================================
-  // ==========================================================
-  // MÉTODOS PARA EL MENSAJE DE BIENVENIDA
-  // ==========================================================
   
   Future<String?> getMensajeBienvenida() async {
     try {
@@ -125,9 +108,6 @@ class AppConfigService {
     }
   }
 
-  // ==========================================================
-  // MÉTODOS PARA EL CONTACTO DE WHATSAPP
-  // ==========================================================
 
   Future<String?> getWhatsappContacto() async {
     try {
