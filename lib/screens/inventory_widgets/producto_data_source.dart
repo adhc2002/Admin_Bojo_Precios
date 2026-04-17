@@ -16,7 +16,6 @@ class ProductoDataSource extends DataTableSource {
 
   void actualizarDatos(List<QueryDocumentSnapshot> nuevos) { _productos = nuevos; notifyListeners(); }
 
-  // --- LÓGICA DE EDICIÓN IN-LINE (AL TOQUE) ---
   void _editarNombreRapido(String id, String nombreActual) {
     TextEditingController ctrl = TextEditingController(text: nombreActual);
     showDialog(
