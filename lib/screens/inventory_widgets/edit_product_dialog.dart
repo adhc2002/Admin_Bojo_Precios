@@ -74,7 +74,6 @@ class _EditProductDialogState extends State<EditProductDialog> {
                   key: _formKey,
                   child: TabBarView(
                     children: [
-                      // TAB 1: GENERAL (Ya no tiene nombre ni foto, eso se edita in-line)
                       Padding(
                         padding: const EdgeInsets.all(20),
                         child: Column(
@@ -99,11 +98,7 @@ class _EditProductDialogState extends State<EditProductDialog> {
                           ],
                         ),
                       ),
-                      
-                      // TAB 2: PRESENTACIONES (Cajas y Bultos)
                       _buildPresentacionesTab(),
-
-                      // TAB 3: CÓDIGOS DE BARRA
                       _buildCodigosTab(),
                     ],
                   ),
@@ -124,7 +119,6 @@ class _EditProductDialogState extends State<EditProductDialog> {
     );
   }
 
-  // LÓGICA DE LA PESTAÑA PRESENTACIONES
   Widget _buildPresentacionesTab() {
     String? unidadSeleccionada;
     TextEditingController factorCtrl = TextEditingController();
@@ -197,7 +191,6 @@ class _EditProductDialogState extends State<EditProductDialog> {
     );
   }
 
-  // LÓGICA DE LA PESTAÑA CÓDIGOS
   Widget _buildCodigosTab() {
     TextEditingController codCtrl = TextEditingController();
     return Padding(
