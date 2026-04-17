@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-// Importación de tus pantallas y widgets de configuración
 import 'inventario_screen.dart';
 import 'upload_excel_screen.dart';
 import 'comentarios_screen.dart';
@@ -45,7 +44,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     'Interacción con Clientes'
   ];
 
-  // Obtener la tasa del BCV en tiempo real
   Future<double> _getTasaReal() async {
     try {
       final response = await http.get(Uri.parse('https://ve.dolarapi.com/v1/dolares/oficial'));
@@ -59,7 +57,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return 0.0;
   }
 
-  // Diálogo funcional de cierre de sesión
   void _mostrarDialogoCerrarSesion() {
     showDialog(
       context: context,
@@ -87,7 +84,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             onPressed: () {
               Navigator.pop(context);
-              // Lógica para ir al Login
             },
             child: const Text('Sí, salir', style: TextStyle(fontWeight: FontWeight.bold)),
           )
@@ -98,7 +94,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Detectar tamaño de pantalla (Magia Responsiva)
     final double screenWidth = MediaQuery.of(context).size.width;
     final bool isDesktop = screenWidth >= 900; // Si es mayor a 900px, es PC
     
@@ -112,23 +107,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ];
 
     return Scaffold(
-      key: _scaffoldKey, // Asignamos la llave para poder abrir el Drawer
+      key: _scaffoldKey, 
       backgroundColor: _bgAdmin,
-      // Si estamos en celular/tablet, habilitamos el menú deslizable (Drawer)
       drawer: isDesktop ? null : Drawer(child: _buildSidebar(isMobile: true)),
       body: Row(
         children: [
-          // Si estamos en PC, el menú es estático a la izquierda
           if (isDesktop) _buildSidebar(isMobile: false),
 
-          // CONTENIDO PRINCIPAL
           Expanded(
             child: Column(
               children: [
                 _buildTopBar(isDesktop),
                 Expanded(
                   child: Padding(
-                    // Menos padding en celular para aprovechar espacio
                     padding: EdgeInsets.all(isDesktop ? 40.0 : 20.0),
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 400),
@@ -164,7 +155,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       {'nombre': 'Acerca de Nosotros', 'icono': Icons.info_outline_rounded, 'widget': const AcercaConfigWidget()},
     ];
 
-    // Cálculos para la cuadrícula responsiva de estadísticas
     int gridCols = isDesktop ? 4 : (screenWidth >= 650 ? 2 : 1);
 
     return SingleChildScrollView(
@@ -175,7 +165,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Text("Resumen Operativo", style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueGrey)),
           const SizedBox(height: 20),
           
-          // MÉTRICAS EN TIEMPO REAL (Grid Responsivo)
           GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -217,7 +206,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           
           const SizedBox(height: 50),
           
-          // PESTAÑAS DE CONFIGURACIÓN HORIZONTALES
           Text("Personalización de la App", style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueGrey)),
           const SizedBox(height: 20),
           
@@ -260,7 +248,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           
           const SizedBox(height: 30),
           
-          // MOSTRAR WIDGET SELECCIONADO
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 400),
             transitionBuilder: (child, animation) => FadeTransition(
@@ -334,7 +321,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB)))),
       child: Row(
         children: [
-          // Si NO es escritorio, mostramos el botón de hamburguesa
           if (!isDesktop) ...[
             IconButton(
               icon: const Icon(Icons.menu_rounded, color: Color(0xFF111827), size: 28),
@@ -353,7 +339,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   style: GoogleFonts.inter(fontSize: isDesktop ? 26 : 18, fontWeight: FontWeight.w800, color: const Color(0xFF111827)),
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (isDesktop) // Ocultar subtítulo en celular para ahorrar espacio
+                if (isDesktop) 
                   const Text("Gestión administrativa en Sanare, Lara.", style: TextStyle(color: Colors.grey, fontSize: 12)),
               ],
             ),
@@ -379,7 +365,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // Tarjeta Estadística sin 'Expanded' para que funcione en Grid
   Widget _statCard(String label, String value, IconData icon, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
