@@ -13,13 +13,11 @@ class ReportesScreen extends StatefulWidget {
 class _ReportesScreenState extends State<ReportesScreen> {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  // --- 1. IGNORAR REPORTE ---
   Future<void> _ignorarReporte(String reporteId) async {
     await _db.collection('reportes_codigos').doc(reporteId).delete();
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('🗑️ Reporte descartado'), backgroundColor: Colors.blueGrey));
   }
 
-  // --- 2. CREAR PRODUCTO NUEVO ---
   void _mostrarDialogoCrearNuevo(String reporteId, String codigo, String nombreSugerido) {
     TextEditingController nombreCtrl = TextEditingController(text: nombreSugerido);
     TextEditingController precioCtrl = TextEditingController();
@@ -86,7 +84,6 @@ class _ReportesScreenState extends State<ReportesScreen> {
     );
   }
 
-  // --- 3. VINCULAR MANUALMENTE A UN PRODUCTO EXISTENTE ---
   void _mostrarDialogoVincular(String reporteId, String codigo) {
     TextEditingController buscarCtrl = TextEditingController();
     List<QueryDocumentSnapshot> todosLosProductos = []; 
@@ -209,7 +206,6 @@ class _ReportesScreenState extends State<ReportesScreen> {
     );
   }
 
-  // --- 4. APROBAR VINCULACIÓN DIRECTA DEL CLIENTE ---
   Future<void> _aprobarVinculacionDirecta(String reporteId, String productoId, String codigo, String nombre) async {
     try {
       await _db.collection('productos').doc(productoId).set({
@@ -305,7 +301,6 @@ class _ReportesScreenState extends State<ReportesScreen> {
                       fechaStr = '${d.day}/${d.month}/${d.year} - ${d.hour}:${d.minute.toString().padLeft(2, '0')}';
                     }
 
-                    // DEPENDIENDO DEL TIPO, MOSTRAMOS BOTONES DISTINTOS
                     bool esVinculacionDirecta = tipo == 'VINCULAR_CODIGO' && productoId.isNotEmpty;
 
                     return Card(
@@ -344,7 +339,6 @@ class _ReportesScreenState extends State<ReportesScreen> {
                               ),
                             ),
                             
-                            // BOTONERA INTELIGENTE
                             Row(
                               children: [
                                 if (esVinculacionDirecta)
