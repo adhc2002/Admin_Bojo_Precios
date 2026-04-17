@@ -62,7 +62,6 @@ class _InventarioScreenState extends State<InventarioScreen> {
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // --- LADO IZQUIERDO: TABLA CENTRAL ---
           Expanded(
             flex: 4,
             child: Container(
@@ -102,7 +101,6 @@ class _InventarioScreenState extends State<InventarioScreen> {
             ),
           ),
           
-          // --- LADO DERECHO: GESTOR DE UNIDADES MAESTRAS ---
           const Expanded(
             flex: 1, 
             child: Padding(
@@ -147,9 +145,7 @@ class _InventarioScreenState extends State<InventarioScreen> {
   void dispose() { _subscripcion?.cancel(); _totalResultados.dispose(); super.dispose(); }
 }
 
-// =======================================================
-// PANEL DERECHO: GESTOR DE NOMBRES DE PRESENTACIONES
-// =======================================================
+
 class _PanelUnidadesMaestras extends StatefulWidget {
   const _PanelUnidadesMaestras();
   @override State<_PanelUnidadesMaestras> createState() => _PanelUnidadesMaestrasState();
