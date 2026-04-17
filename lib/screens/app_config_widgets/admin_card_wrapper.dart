@@ -17,11 +17,10 @@ class AdminCardWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Detectamos si es celular (ancho menor a 600px)
     final bool isMobile = MediaQuery.of(context).size.width < 600;
 
     return Container(
-      padding: EdgeInsets.all(isMobile ? 20 : 35), // Menos padding en celular
+      padding: EdgeInsets.all(isMobile ? 20 : 35), 
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(isMobile ? 16 : 24),
