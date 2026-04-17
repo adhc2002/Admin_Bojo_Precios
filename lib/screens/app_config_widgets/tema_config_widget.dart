@@ -32,10 +32,8 @@ class _TemaConfigWidgetState extends State<TemaConfigWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // Detectar si la pantalla es ancha (PC/Tablet grande) o pequeña (Celular)
     final bool isDesktop = MediaQuery.of(context).size.width >= 850;
 
-    // Los controles de la izquierda
     Widget controles = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -43,7 +41,6 @@ class _TemaConfigWidgetState extends State<TemaConfigWidget> {
         _buildInputText(_nombreCtrl, 'Ej: Cosecha Sanare 2026'),
         const SizedBox(height: 30),
         
-        // Colores: Si es celular, apilar. Si es PC, lado a lado.
         isDesktop ? Row(
           children: [
             Expanded(child: _buildSelectorSeccion("Color Primario", "Botones y Barras", true)),
@@ -70,7 +67,6 @@ class _TemaConfigWidgetState extends State<TemaConfigWidget> {
     return AdminCardWrapper(
       titulo: 'Personalización Estética (Tema)',
       icono: Icons.palette_rounded,
-      // Lógica Responsiva: Fila en PC, Columna en Celular
       child: isDesktop 
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,7 +78,7 @@ class _TemaConfigWidgetState extends State<TemaConfigWidget> {
           )
         : Column(
             children: [
-              _buildMockupContainer(), // Mostramos el teléfono arriba en celular
+              _buildMockupContainer(), 
               const SizedBox(height: 40),
               const Divider(),
               const SizedBox(height: 30),
@@ -92,7 +88,6 @@ class _TemaConfigWidgetState extends State<TemaConfigWidget> {
     );
   }
 
-  // --- WIDGETS DE CONTROL ---
   Widget _buildSelectorSeccion(String titulo, String sub, bool primario) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
