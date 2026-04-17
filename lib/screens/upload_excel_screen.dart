@@ -20,7 +20,6 @@ class _UploadExcelScreenState extends State<UploadExcelScreen> {
   int _productosFallidos = 0;
   final List<String> _logErrores = []; 
   
-  // 0: Completo, 1: Precios(Cod), 2: Precios(Nombre), 3: Ligar Códigos, 4: Sincronizar Stock
   int _modoSeleccionado = 0; 
 
  Future<void> _seleccionarYSubirExcel() async {
@@ -48,7 +47,6 @@ class _UploadExcelScreenState extends State<UploadExcelScreen> {
         var batch = db.batch(); 
         int contadorLote = 0;
 
-        // --- LÓGICA ESPECIAL MODO 4: SINCRONIZAR STOCK (LIMPIEZA TOTAL) ---
         if (_modoSeleccionado == 4) {
           setState(() => _mensajeEstado = 'Paso 1: Identificando productos en Excel...');
           
@@ -82,7 +80,6 @@ class _UploadExcelScreenState extends State<UploadExcelScreen> {
           }
         } 
         
-        // --- MODOS TRADICIONALES (0, 1, 2, 3) ---
         else {
           for (int i = 1; i < hoja.rows.length; i++) {
             var fila = hoja.rows[i];
@@ -153,12 +150,10 @@ class _UploadExcelScreenState extends State<UploadExcelScreen> {
 
         if (contadorLote > 0) await batch.commit();
 
-        // --- RELOJ GLOBAL PARA LA APP DEL CLIENTE (¡AHORA SÍ CON _app!) ---
         await db.collection('configuracion').doc('sistema').set({
           'ultima_actualizacion_excel': FieldValue.serverTimestamp()
         }, SetOptions(merge: true));
 
-        // Registro de historial en el Libro de Actas
         String modoTxt = ["Catálogo", "Precios/Cód", "Precios/Nombre", "Ligar Códigos", "Sincronizar Stock"][_modoSeleccionado];
         await db.collection('historial_actualizaciones').add({
           'fecha': FieldValue.serverTimestamp(),
