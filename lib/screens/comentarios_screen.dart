@@ -32,7 +32,6 @@ class ComentariosScreen extends StatelessWidget {
           ),
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              // Asumimos que los clientes guardan sus mensajes en la colección 'comentarios_clientes'
               stream: FirebaseFirestore.instance.collection('comentarios_clientes').orderBy('fecha', descending: true).snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
