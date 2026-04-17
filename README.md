@@ -34,3 +34,8 @@ Para ejecutar y probar este proyecto en un entorno local:
 3. Instala las dependencias:
    ```bash
    flutter pub get
+4. Ejecuta el proyecto (Se recomienda Chrome para la experiencia Desktop o un emulador para la vista móvil):
+Bash
+   flutter run -d chrome
+________________________________________________________________________
+Desarrollado para la optimización logística y comercial en Sanare, Lara.
