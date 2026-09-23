@@ -1,41 +1,47 @@
-# 🛡️ Panel de Administración - Mi Bojo App
+# Mi Bojó · Centro de Control
 
-> 🚧 **ESTADO DEL PROYECTO: EN DESARROLLO ACTIVO (FASE BETA)** 🚧
+Versión reestructurada del panel administrativo para controlar la aplicación cliente de Productores Bojó.
 
-Un dashboard administrativo desarrollado en **Flutter**. Diseñado específicamente para gestionar el ecosistema logístico, el inventario y la experiencia visual de la cooperativa **Agro Servicios Unión de Productores Bojó** en Sanare, Estado Lara.
+## Objetivo
 
-Este panel permite a los administradores tener un control total sobre la aplicación cliente ("Mi Bojo") en tiempo real, desde la actualización de precios hasta la personalización estética de la interfaz, todo centralizado en un entorno de alto rendimiento (SaaS style).
+Unificar la experiencia administrativa sin perder las colecciones ni los flujos de negocio existentes. El panel ahora prioriza lo que impacta al cliente: catálogo, contenido, campañas, comunicaciones, pedidos, delivery, auditorías y salud de la plataforma.
 
-## ✨ Características Destacadas (Features)
+## Nuevas bases
 
-* **💻 Arquitectura 100% Responsiva:** Interfaz adaptable que funciona perfectamente en monitores de escritorio (modo Grid/Sidebar), tablets y dispositivos móviles (modo Drawer/Stack).
-* **📊 Dashboard Analítico en Tiempo Real:** Consumo de la API del BCV (DolarAPI) para la tasa oficial del día, junto con métricas en vivo (Streams) de productos activos, incidencias y comentarios.
-* **🎨 Motor de Personalización de UI:** "Creador de Temas" interactivo que permite modificar la paleta de colores y el fondo de la app cliente en tiempo real, incluyendo un Mockup interactivo (vista previa en dispositivo virtual).
-* **🖼️ Gestor de Cartelera Digital:** Creador de Flyers e imágenes promocionales interactivas con soporte para enlaces externos (WhatsApp, Redes Sociales).
-* **☀️ Fondos Dinámicos por Horario:** Configuración de fondos de pantalla automatizados dependiendo de la hora del dispositivo del usuario (Mañana, Tarde, Noche).
-* **📦 Control de Inventario Vivo:** Sincronización bidireccional con la base de datos para gestionar existencias, unidades alternas (Bultos, Cajas) y actualizaciones de catálogo.
+- `lib/core/bojo_admin_theme.dart`: sistema visual Material 3.
+- `lib/core/widgets/`: superficies, KPIs y headers compartidos.
+- `lib/core/services/admin_metrics_service.dart`: métricas agregadas del centro de control.
+- `lib/screens/dashboard_screen.dart`: nuevo Centro de Control responsive.
+- `lib/screens/configuraciones_screen.dart`: configuración de app reorganizada por propósito.
+- Se mantiene la lógica de las pantallas operativas existentes, incluyendo Inventario, Excel Hub, Auditorías, Pedidos, Delivery, Comunicaciones, Reportes, Dispositivos y Mantenimiento.
 
-## 🛠️ Stack Tecnológico
+## Colecciones conservadas
 
-* **Framework Core:** Flutter (Dart) - *Soporte Web, Android e iOS*.
-* **Base de Datos / Backend:** Firebase (Cloud Firestore).
-* **Arquitectura de UI:** Glassmorphism sutil, transiciones animadas (`AnimatedSwitcher`) y layouts condicionales basados en `MediaQuery`.
-* **Paquetes Principales:** * `http` (Consumo de APIs REST).
-  * `image_picker` (Gestión de multimedia).
-  * `google_fonts` (Tipografía corporativa Poppins & Inter).
+`productos`, `configuracion_app`, `auditoria_reportes`, `historial_financiero`, `pedidos`, `operadores`, `delivery_zonas`, `asociados`, `reportes_codigos`, `dispositivos`, `comentarios_clientes`, `historial_avisos` y `configuracion`.
 
-## 🔒 Notas sobre Seguridad y Despliegue
+## Credenciales
 
-> **Aviso de Seguridad:** Los archivos de configuración y credenciales de la base de datos (`google-services.json`, `firebase_options.dart`, etc.) han sido excluidos de este repositorio mediante `.gitignore`. 
+La credencial privada que antes estaba en `assets/llave_firebase.json` fue retirada del ZIP. Para habilitar el envío push actual, restaura ese archivo de forma privada en tu copia local.
 
-Para ejecutar y probar este proyecto en un entorno local:
-1. Clona el repositorio: `git clone https://github.com/adhc2002/Bojo_Admin_Panel.git`
-2. Conecta tu propio proyecto de Firebase insertando tus llaves en la carpeta `android/app/` y `lib/`.
-3. Instala las dependencias:
-   ```bash
-   flutter pub get
-4. Ejecuta el proyecto (Se recomienda Chrome para la experiencia Desktop o un emulador para la vista móvil):
-Bash
-   flutter run -d chrome
-________________________________________________________________________
-Desarrollado para la optimización logística y comercial en Sanare, Lara.
+BoShop ya no lleva una clave Gemini incrustada en el código. Arranca con:
+
+`flutter run --dart-define=BOSHOP_GEMINI_API_KEY=TU_CLAVE`
+
+No subas claves privadas al repositorio.
+
+## Validación en tu PC
+
+```bash
+flutter clean
+flutter pub get
+flutter analyze
+flutter run
+```
+
+Después:
+
+```bash
+flutter build apk --release
+```
+
+No se ejecutó `flutter analyze` ni `flutter build` en este entorno porque Flutter/Dart no están instalados aquí.

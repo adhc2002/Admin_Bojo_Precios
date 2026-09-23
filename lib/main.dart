@@ -1,18 +1,12 @@
-// lib/main.dart (Proyecto bojo_admin)
-
-import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
 import 'firebase_options.dart';
-
+import 'core/bojo_admin_theme.dart';
 import 'screens/dashboard_screen.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const AdminApp());
 }
 
@@ -22,14 +16,10 @@ class AdminApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Admin - Productores Bojo',
+      title: 'Mi Bojó · Control',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.blueGrey,
-        scaffoldBackgroundColor: const Color(0xFFF4F6F8), 
-        useMaterial3: true,
-      ),
-      home: const DashboardScreen(),
+      theme: BojoAdminTheme.light(),
+      home: const DashboardAdminScreen(),
     );
   }
 }

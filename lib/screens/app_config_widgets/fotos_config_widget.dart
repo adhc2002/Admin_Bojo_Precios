@@ -1,5 +1,3 @@
-// lib/screens/app_config_widgets/fotos_config_widget.dart
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
@@ -117,6 +115,7 @@ class _FotosConfigWidgetState extends State<FotosConfigWidget> {
           Text('Crea flyers con imágenes o banners de texto. Puedes agregarles links para que el cliente vaya a WhatsApp, Instagram o páginas web al tocarlos.', style: GoogleFonts.inter(color: Colors.grey[600], fontSize: 13)),
           const SizedBox(height: 25),
 
+          // Contenedor responsivo
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(color: const Color(0xFFF9FAFB), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey[200]!)),
@@ -129,6 +128,7 @@ class _FotosConfigWidgetState extends State<FotosConfigWidget> {
           Text('Cartelera Actual en Vivo', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.blueGrey)),
           const SizedBox(height: 15),
 
+          // GALERÍA
           SizedBox(
             height: 190,
             child: StreamBuilder<DocumentSnapshot>(
@@ -158,78 +158,74 @@ class _FotosConfigWidgetState extends State<FotosConfigWidget> {
   }
 
   List<Widget> _buildFormulario(bool isMobile) {
-    return [
-      Expanded(
-        flex: isMobile ? 0 : 1, 
-        child: Column(
-          children: [
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'imagen', label: Text('Flyer'), icon: Icon(Icons.image)),
-                ButtonSegment(value: 'texto', label: Text('Texto'), icon: Icon(Icons.text_fields)),
-              ],
-              selected: {_tipoSeleccionado},
-              onSelectionChanged: (Set<String> newSelection) => setState(() => _tipoSeleccionado = newSelection.first),
-            ),
-            const SizedBox(height: 20),
-            
-            if (_tipoSeleccionado == 'imagen')
-              GestureDetector(
-                onTap: _estaSubiendo ? null : _seleccionarFoto,
-                child: Container(
-                  width: 140, height: 140,
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.teal[200]!)),
-                  child: _imagenSeleccionada != null
-                      ? const Icon(Icons.image_search, color: Colors.teal, size: 40)
-                      : const Icon(Icons.add_a_photo, color: Colors.grey, size: 40),
-                ),
-              ),
-
-            if (_tipoSeleccionado == 'texto')
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Color de Fondo:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: _colorSeleccionado,
-                    decoration: InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), isDense: true, fillColor: Colors.white, filled: true),
-                    items: _paletaColores.entries.map((e) => DropdownMenuItem(value: e.value, child: Row(children: [Container(width: 15, height: 15, decoration: BoxDecoration(color: Color(int.parse(e.value)), shape: BoxShape.circle)), const SizedBox(width: 10), Text(e.key, style: const TextStyle(fontSize: 12))]))).toList(),
-                    onChanged: (val) => setState(() => _colorSeleccionado = val!),
-                  ),
-                ],
-              ),
-              if(isMobile) const SizedBox(height: 20),
+    final formIzquierda = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'imagen', label: Text('Flyer'), icon: Icon(Icons.image)),
+            ButtonSegment(value: 'texto', label: Text('Texto'), icon: Icon(Icons.text_fields)),
           ],
+          selected: {_tipoSeleccionado},
+          onSelectionChanged: (Set<String> newSelection) => setState(() => _tipoSeleccionado = newSelection.first),
         ),
-      ),
-      if (!isMobile) const SizedBox(width: 30),
-      Expanded(
-        flex: isMobile ? 0 : 2,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildInput(_tituloCtrl, 'Título Principal (Corto y llamativo)'),
-            const SizedBox(height: 15),
-            if (_tipoSeleccionado == 'texto') ...[
-              _buildInput(_descCtrl, 'Descripción / Subtítulo', maxLines: 2),
-              const SizedBox(height: 15),
+        const SizedBox(height: 20),
+        if (_tipoSeleccionado == 'imagen')
+          GestureDetector(
+            onTap: _estaSubiendo ? null : _seleccionarFoto,
+            child: Container(
+              width: 140, height: 140,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.teal[200]!)),
+              child: _imagenSeleccionada != null
+                  ? const Icon(Icons.image_search, color: Colors.teal, size: 40)
+                  : const Icon(Icons.add_a_photo, color: Colors.grey, size: 40),
+            ),
+          ),
+        if (_tipoSeleccionado == 'texto')
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Color de Fondo:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _colorSeleccionado,
+                decoration: InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), isDense: true, fillColor: Colors.white, filled: true),
+                items: _paletaColores.entries.map((e) => DropdownMenuItem(value: e.value, child: Row(children: [Container(width: 15, height: 15, decoration: BoxDecoration(color: Color(int.parse(e.value)), shape: BoxShape.circle)), const SizedBox(width: 10), Text(e.key, style: const TextStyle(fontSize: 12))]))).toList(),
+                onChanged: (val) => setState(() => _colorSeleccionado = val!),
+              ),
             ],
-            _buildInput(_urlCtrl, 'Link Interactivo (Ej: https://wa.me...)', icon: Icons.link),
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 50,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                onPressed: _estaSubiendo ? null : _subirYNuevaFoto,
-                icon: _estaSubiendo ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send_rounded),
-                label: Text(_estaSubiendo ? 'Publicando...' : 'Publicar Anuncio', style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
-              ),
-            ),
-          ],
+          ),
+      ],
+    );
+
+    final formDerecha = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildInput(_tituloCtrl, 'Título Principal (Corto y llamativo)'),
+        const SizedBox(height: 15),
+        if (_tipoSeleccionado == 'texto') ...[
+          _buildInput(_descCtrl, 'Descripción / Subtítulo', maxLines: 2),
+          const SizedBox(height: 15),
+        ],
+        _buildInput(_urlCtrl, 'Link Interactivo (Ej: https://wa.me...)', icon: Icons.link),
+        const SizedBox(height: 20),
+        SizedBox(
+          height: 50,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            onPressed: _estaSubiendo ? null : _subirYNuevaFoto,
+            icon: _estaSubiendo ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send_rounded),
+            label: Text(_estaSubiendo ? 'Publicando...' : 'Publicar Anuncio', style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
+          ),
         ),
-      )
-    ];
+      ],
+    );
+
+    if (isMobile) {
+      return [formIzquierda, const SizedBox(height: 20), formDerecha];
+    }
+    return [Expanded(flex: 1, child: formIzquierda), const SizedBox(width: 30), Expanded(flex: 2, child: formDerecha)];
   }
 
   Widget _buildInput(TextEditingController ctrl, String hint, {int maxLines = 1, IconData? icon}) {

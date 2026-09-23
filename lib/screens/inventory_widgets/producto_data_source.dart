@@ -1,5 +1,3 @@
-// lib/screens/inventory_widgets/producto_data_source.dart
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../services/image_service.dart';
@@ -11,11 +9,17 @@ class ProductoDataSource extends DataTableSource {
   final BuildContext context;
   final ImageService _imageService = ImageService();
   final ProductService _productService = ProductService();
+  final Future<void> Function()? onProductoEditado;
 
-  ProductoDataSource(this._productos, this.context);
+  ProductoDataSource(
+    this._productos,
+    this.context, {
+    this.onProductoEditado,
+  });
 
   void actualizarDatos(List<QueryDocumentSnapshot> nuevos) { _productos = nuevos; notifyListeners(); }
 
+  // --- LÓGICA DE EDICIÓN IN-LINE (AL TOQUE) ---
   void _editarNombreRapido(String id, String nombreActual) {
     TextEditingController ctrl = TextEditingController(text: nombreActual);
     showDialog(
@@ -146,7 +150,15 @@ class ProductoDataSource extends DataTableSource {
               style: ElevatedButton.styleFrom(backgroundColor: Colors.blueGrey[50], foregroundColor: Colors.blueGrey[900], elevation: 0, padding: const EdgeInsets.symmetric(horizontal: 10)),
               icon: const Icon(Icons.settings, size: 16),
               label: const Text('Detalles'),
-              onPressed: () => showDialog(context: context, builder: (c) => EditProductDialog(docId: doc.id, currentData: data)),
+              onPressed: () async {
+                final guardo = await showDialog<bool>(
+                  context: context,
+                  builder: (c) => EditProductDialog(docId: doc.id, currentData: data),
+                );
+                if (guardo == true) {
+                  await onProductoEditado?.call();
+                }
+              },
             ),
             const SizedBox(width: 5),
             IconButton(icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20), onPressed: () => _confirmarEliminacion(doc.id, data['nombre'] ?? '')),

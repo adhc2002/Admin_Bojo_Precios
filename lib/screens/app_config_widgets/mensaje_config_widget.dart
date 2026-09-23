@@ -1,9 +1,7 @@
-// lib/screens/app_config_widgets/mensaje_config_widget.dart
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:bojo_admin/services/app_config_service.dart';
-import 'admin_card_wrapper.dart'; // Importamos el envoltorio mágico
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'admin_card_wrapper.dart';
 
 class MensajeConfigWidget extends StatefulWidget {
   const MensajeConfigWidget({super.key});
@@ -14,7 +12,6 @@ class MensajeConfigWidget extends StatefulWidget {
 
 class _MensajeConfigWidgetState extends State<MensajeConfigWidget> {
   final TextEditingController _mensajeCtrl = TextEditingController();
-  final AppConfigService _configService = AppConfigService();
   bool _isLoading = false;
 
   @override
@@ -24,26 +21,44 @@ class _MensajeConfigWidgetState extends State<MensajeConfigWidget> {
   }
 
   Future<void> _cargarMensaje() async {
-    String? msg = await _configService.getMensajeBienvenida();
-    if (msg != null && mounted) {
-      setState(() => _mensajeCtrl.text = msg);
+    final doc = await FirebaseFirestore.instance
+        .collection('configuracion_app')
+        .doc('principal')
+        .get();
+    if (doc.exists && mounted) {
+      final data = doc.data()!;
+      setState(() => _mensajeCtrl.text = data['mensaje_del_dia'] ?? '');
     }
   }
 
   Future<void> _guardarMensaje() async {
     setState(() => _isLoading = true);
-    await _configService.updateMensajeBienvenida(_mensajeCtrl.text);
-    setState(() => _isLoading = false);
-    
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('¡Mensaje de bienvenida actualizado!'),
-          backgroundColor: const Color(0xFF10B981),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+    try {
+      await FirebaseFirestore.instance
+          .collection('configuracion_app')
+          .doc('principal')
+          .set({
+        'mensaje_del_dia': _mensajeCtrl.text.trim(),
+      }, SetOptions(merge: true));
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('✅ Mensaje actualizado'),
+            backgroundColor: const Color(0xFF10B981),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('❌ Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -56,7 +71,7 @@ class _MensajeConfigWidgetState extends State<MensajeConfigWidget> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Este texto aparecerá en la pantalla principal de los clientes de Sanare.",
+            'Este texto aparecerá en la pantalla principal del cliente.',
             style: GoogleFonts.inter(color: Colors.grey[600], fontSize: 13),
           ),
           const SizedBox(height: 20),
@@ -67,10 +82,10 @@ class _MensajeConfigWidgetState extends State<MensajeConfigWidget> {
             decoration: InputDecoration(
               hintText: 'Ej: ¡Bienvenidos a Mi Bojo! Hoy tenemos hortalizas frescas...',
               filled: true,
-              fillColor: Colors.grey[100], // Fondo gris moderno
+              fillColor: Colors.grey[100],
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none, // Sin borde negro
+                borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -92,9 +107,9 @@ class _MensajeConfigWidgetState extends State<MensajeConfigWidget> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                 ),
                 onPressed: _isLoading ? null : _guardarMensaje,
-                icon: _isLoading 
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : const Icon(Icons.save_rounded, size: 18),
+                icon: _isLoading
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : const Icon(Icons.save_rounded, size: 18),
                 label: Text('Guardar Mensaje', style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
               ),
             ),

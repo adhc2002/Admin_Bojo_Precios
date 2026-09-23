@@ -1,0 +1,7 @@
+{
+  "type": "service_account",
+  "project_id": "TU_PROJECT_ID",
+  "private_key_id": "TU_PRIVATE_KEY_ID",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nTU_CLAVE_PRIVADA\n-----END PRIVATE KEY-----\n",
+  "client_email": "TU_SERVICE_ACCOUNT@TU_PROJECT_ID.iam.gserviceaccount.com"
+}
