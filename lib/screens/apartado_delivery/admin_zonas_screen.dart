@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'admin_mapa_screen.dart';
 
 class AdminZonasScreen extends StatefulWidget {
   const AdminZonasScreen({super.key});
@@ -19,8 +20,26 @@ class _AdminZonasScreenState extends State<AdminZonasScreen> {
     final data = esEdicion ? doc.data() as Map<String, dynamic> : {};
 
     final nombreCtrl = TextEditingController(text: data['nombre'] ?? '');
+    final estadoCtrl = TextEditingController(text: data['estado'] ?? 'Lara');
+    final municipioCtrl = TextEditingController(
+      text: data['municipio'] ?? 'Andrés Eloy Blanco',
+    );
+    final parroquiaCtrl = TextEditingController(
+      text: data['parroquia'] ?? 'Sanare',
+    );
+    final caseriosCtrl = TextEditingController(
+      text: (data['caserios'] as List<dynamic>? ?? const []).join(', '),
+    );
     final costoCtrl = TextEditingController(
       text: esEdicion ? data['costo_usd'].toString() : '',
+    );
+    final costoBultoCtrl = TextEditingController(
+      text: esEdicion
+          ? (data['costo_adicional_bulto_usd'] ?? 0).toString()
+          : '',
+    );
+    final bultosGratisCtrl = TextEditingController(
+      text: esEdicion ? (data['bultos_gratis'] ?? 0).toString() : '0',
     );
 
     showModalBottomSheet(
@@ -69,7 +88,6 @@ class _AdminZonasScreenState extends State<AdminZonasScreen> {
               ),
             ),
             const SizedBox(height: 25),
-
             TextField(
               controller: nombreCtrl,
               textCapitalization: TextCapitalization.words,
@@ -86,6 +104,41 @@ class _AdminZonasScreenState extends State<AdminZonasScreen> {
             ),
             const SizedBox(height: 15),
             TextField(
+              controller: estadoCtrl,
+              textCapitalization: TextCapitalization.words,
+              decoration: _campoDecoration('Estado', Icons.map_outlined),
+            ),
+            const SizedBox(height: 15),
+            TextField(
+              controller: municipioCtrl,
+              textCapitalization: TextCapitalization.words,
+              decoration: _campoDecoration(
+                'Municipio',
+                Icons.account_balance_outlined,
+              ),
+            ),
+            const SizedBox(height: 15),
+            TextField(
+              controller: parroquiaCtrl,
+              textCapitalization: TextCapitalization.words,
+              decoration: _campoDecoration(
+                'Parroquia',
+                Icons.location_city_outlined,
+              ),
+            ),
+            const SizedBox(height: 15),
+            TextField(
+              controller: caseriosCtrl,
+              textCapitalization: TextCapitalization.words,
+              maxLines: 2,
+              decoration: _campoDecoration(
+                'Caseríos o sectores cubiertos',
+                Icons.holiday_village_outlined,
+                helper: 'Sepáralos por coma. Ej.: El Peñón, El Tostao',
+              ),
+            ),
+            const SizedBox(height: 15),
+            TextField(
               controller: costoCtrl,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
@@ -95,6 +148,57 @@ class _AdminZonasScreenState extends State<AdminZonasScreen> {
                 prefixIcon: Icon(
                   Icons.attach_money_rounded,
                   color: _colorPrimario,
+                ),
+                filled: true,
+                fillColor: Colors.grey.shade100,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 15),
+            TextField(
+              controller: bultosGratisCtrl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                hintText: 'Bultos incluidos gratis en el flete',
+                prefixIcon: Icon(
+                  Icons.inventory_2_rounded,
+                  color: _colorSecundario,
+                ),
+                helperText:
+                    'Cantidad de bultos sin cargo (0 = todos se cobran)',
+                helperStyle: GoogleFonts.dmSans(
+                  color: Colors.grey.shade500,
+                  fontSize: 11,
+                ),
+                filled: true,
+                fillColor: Colors.grey.shade100,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 15),
+            TextField(
+              controller: costoBultoCtrl,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Cargo adicional por bulto extra (\$)',
+                prefixIcon: Icon(
+                  Icons.add_box_rounded,
+                  color: _colorSecundario,
+                ),
+                helperText: 'Se suma automáticamente por cada bulto extra',
+                helperStyle: GoogleFonts.dmSans(
+                  color: Colors.grey.shade500,
+                  fontSize: 11,
                 ),
                 filled: true,
                 fillColor: Colors.grey.shade100,
@@ -120,10 +224,27 @@ class _AdminZonasScreenState extends State<AdminZonasScreen> {
                 onPressed: () async {
                   if (nombreCtrl.text.isEmpty || costoCtrl.text.isEmpty) return;
                   double costo = double.tryParse(costoCtrl.text) ?? 0.0;
+                  double costoBulto =
+                      double.tryParse(
+                        costoBultoCtrl.text.trim().replaceAll(',', '.'),
+                      ) ??
+                      0.0;
+                  int bultosGratis =
+                      int.tryParse(bultosGratisCtrl.text.trim()) ?? 0;
 
                   Map<String, dynamic> datos = {
                     'nombre': nombreCtrl.text.trim(),
+                    'estado': estadoCtrl.text.trim(),
+                    'municipio': municipioCtrl.text.trim(),
+                    'parroquia': parroquiaCtrl.text.trim(),
+                    'caserios': caseriosCtrl.text
+                        .split(',')
+                        .map((caserio) => caserio.trim())
+                        .where((caserio) => caserio.isNotEmpty)
+                        .toList(),
                     'costo_usd': costo,
+                    'costo_adicional_bulto_usd': costoBulto,
+                    'bultos_gratis': bultosGratis < 0 ? 0 : bultosGratis,
                     'activo': true,
                   };
 
@@ -151,11 +272,86 @@ class _AdminZonasScreenState extends State<AdminZonasScreen> {
     );
   }
 
+  InputDecoration _campoDecoration(
+    String etiqueta,
+    IconData icon, {
+    String? helper,
+  }) {
+    return InputDecoration(
+      labelText: etiqueta,
+      helperText: helper,
+      prefixIcon: Icon(icon, color: _colorSecundario),
+      filled: true,
+      fillColor: Colors.grey.shade100,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
   Future<void> _toggleEstado(String docId, bool estadoActual) async {
     await FirebaseFirestore.instance
         .collection('delivery_zonas')
         .doc(docId)
         .update({'activo': !estadoActual});
+  }
+
+  void _mostrarSolicitudesZonas() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sugerencias de zonas'),
+        content: SizedBox(
+          width: 520,
+          height: 420,
+          child: StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('solicitudes_zonas_delivery')
+                .where('estado', isEqualTo: 'pendiente')
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData)
+                return const Center(child: CircularProgressIndicator());
+              final solicitudes = snapshot.data!.docs;
+              if (solicitudes.isEmpty)
+                return const Center(
+                  child: Text('No hay sugerencias pendientes.'),
+                );
+              return ListView.separated(
+                itemCount: solicitudes.length,
+                separatorBuilder: (_, __) => const Divider(),
+                itemBuilder: (_, index) {
+                  final doc = solicitudes[index];
+                  final data = doc.data() as Map<String, dynamic>;
+                  return ListTile(
+                    leading: const Icon(Icons.location_on_outlined),
+                    title: Text(data['zona_sugerida'] ?? 'Zona sin nombre'),
+                    subtitle: Text(data['detalle'] ?? ''),
+                    trailing: TextButton(
+                      child: const Text('REVISADA'),
+                      onPressed: () => FirebaseFirestore.instance
+                          .collection('solicitudes_zonas_delivery')
+                          .doc(doc.id)
+                          .update({
+                            'estado': 'revisada',
+                            'fecha_revision': FieldValue.serverTimestamp(),
+                          }),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('CERRAR'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -174,6 +370,21 @@ class _AdminZonasScreenState extends State<AdminZonasScreen> {
             fontSize: 24,
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Estudio del mapa',
+            icon: const Icon(Icons.edit_location_alt_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AdminMapaScreen()),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Sugerencias de zonas',
+            icon: const Icon(Icons.inbox_outlined),
+            onPressed: _mostrarSolicitudesZonas,
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _mostrarModalZona(),
@@ -261,6 +472,16 @@ class _AdminZonasScreenState extends State<AdminZonasScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                          if ((data['costo_adicional_bulto_usd'] as num? ?? 0) >
+                              0)
+                            Text(
+                              '+ \$${(data['costo_adicional_bulto_usd'] as num).toStringAsFixed(2)} por bulto extra'
+                              ' (${data['bultos_gratis'] ?? 0} gratis)',
+                              style: GoogleFonts.dmSans(
+                                fontSize: 12,
+                                color: _colorSecundario,
+                              ),
+                            ),
                         ],
                       ),
                     ),

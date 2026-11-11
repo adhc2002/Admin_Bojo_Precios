@@ -8,8 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/image_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/foundation.dart'
-    show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_animate/flutter_animate.dart';
 
 class BannerConfigScreen extends StatefulWidget {
@@ -35,6 +34,9 @@ class _BannerConfigScreenState extends State<BannerConfigScreen>
   final TextEditingController _versionCtrl = TextEditingController(
     text: '1.0.0',
   );
+  final TextEditingController _mensajePerfilCtrl = TextEditingController(
+    text: 'Actualiza tus datos para seguir disfrutando de Mi Bojó.',
+  );
 
   String _imageUrl = '';
   XFile? _imagenSeleccionada;
@@ -43,6 +45,8 @@ class _BannerConfigScreenState extends State<BannerConfigScreen>
   bool _activo = false;
   bool _esActualizacion = false;
   bool _obligatorio = false;
+  bool _actualizacionPerfilActiva = false;
+  bool _actualizacionPerfilObligatoria = false;
   bool _cargando = true;
   bool _guardando = false;
   bool _subiendoImagen = false;
@@ -83,6 +87,8 @@ class _BannerConfigScreenState extends State<BannerConfigScreen>
     _tituloCtrl.dispose();
     _mensajeCtrl.dispose();
     _apkUrlCtrl.dispose();
+    _versionCtrl.dispose();
+    _mensajePerfilCtrl.dispose();
 
     super.dispose();
   }
@@ -104,6 +110,12 @@ class _BannerConfigScreenState extends State<BannerConfigScreen>
           _imageUrl = data['imageUrl'] ?? '';
           _apkUrlCtrl.text = data['apk_url'] ?? '';
           _versionCtrl.text = data['version_requerida'] ?? '1.0.0';
+          _actualizacionPerfilActiva =
+              data['perfil_actualizacion_activa'] == true;
+          _actualizacionPerfilObligatoria =
+              data['perfil_actualizacion_obligatoria'] == true;
+          _mensajePerfilCtrl.text =
+              data['perfil_actualizacion_mensaje'] ?? _mensajePerfilCtrl.text;
         });
       }
     } catch (e) {
@@ -236,6 +248,18 @@ class _BannerConfigScreenState extends State<BannerConfigScreen>
         'imageUrl': _imageUrl,
         'apk_url': urlLimpia,
         'version_requerida': _versionCtrl.text.trim(),
+        'perfil_actualizacion_activa': _actualizacionPerfilActiva,
+        'perfil_actualizacion_obligatoria': _actualizacionPerfilObligatoria,
+        'perfil_actualizacion_mensaje': _mensajePerfilCtrl.text.trim(),
+        'perfil_campos_obligatorios': [
+          'nombre',
+          'usuario',
+          'celular',
+          'zona_id',
+          'direccion',
+          'referencia_entrega',
+          'latitud',
+        ],
         'ultima_modificacion': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
@@ -572,6 +596,80 @@ class _BannerConfigScreenState extends State<BannerConfigScreen>
                             ],
                           ),
                         ).animate().fade().slideY(begin: 0.1, delay: 200.ms),
+                        const SizedBox(height: 25),
+
+                        _buildGlassCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.assignment_ind_rounded,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    'Actualización de datos del cliente',
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'Pide completar nombre, usuario y datos de entrega. La foto se mantiene opcional.',
+                                style: GoogleFonts.inter(
+                                  color: Colors.white54,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                activeThumbColor: _colorAcentoSecundario,
+                                title: Text(
+                                  'Pedir actualización de datos',
+                                  style: GoogleFonts.poppins(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                value: _actualizacionPerfilActiva,
+                                onChanged: (v) => setState(
+                                  () => _actualizacionPerfilActiva = v,
+                                ),
+                              ),
+                              if (_actualizacionPerfilActiva) ...[
+                                SwitchListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  activeThumbColor: _colorAcentoSecundario,
+                                  title: Text(
+                                    'No permitir omitirla',
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  value: _actualizacionPerfilObligatoria,
+                                  onChanged: (v) => setState(
+                                    () => _actualizacionPerfilObligatoria = v,
+                                  ),
+                                ),
+                                _buildNeonTextField(
+                                  'Mensaje para el cliente',
+                                  _mensajePerfilCtrl,
+                                  Icons.edit_note_rounded,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ).animate().fade().slideY(begin: 0.1, delay: 180.ms),
                         const SizedBox(height: 25),
 
                         // 4. MÓDULO OTA (EL MEGA ACTUALIZADOR)
