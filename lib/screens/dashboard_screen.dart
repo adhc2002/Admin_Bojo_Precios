@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../core/bojo_admin_theme.dart';
 import '../core/services/admin_metrics_service.dart';
 import '../core/widgets/admin_kpi_card.dart';
 import '../core/widgets/admin_surface.dart';
+import '../core/widgets/admin_module_frame.dart';
 import 'inventario_screen.dart';
 import 'upload_excel_screen.dart';
 import 'dispositivos_screen.dart';
@@ -21,6 +22,8 @@ import 'monitor_actualizaciones_screen.dart';
 import 'revision_auditorias_screen.dart';
 import 'cuadre_caja_screen.dart';
 import 'clientes_screen.dart';
+import 'apartado_delivery/admin_mapa_screen.dart';
+import 'banners_publicitarios_screen.dart';
 
 class _AdminModule {
   final String title;
@@ -56,6 +59,24 @@ class _DashboardAdminScreenState extends State<DashboardAdminScreen> {
   int _selectedSection = 0;
 
   late final List<_AdminModule> _modules = [
+    _AdminModule(
+      title: 'Banners publicitarios',
+      description:
+          'Sube imágenes de ofertas y promociones visibles para clientes.',
+      group: 'App cliente',
+      icon: Icons.local_offer_rounded,
+      accent: BojoAdminColors.amber,
+      builder: (_) => const BannersPublicitariosScreen(),
+    ),
+    _AdminModule(
+      title: 'Estudio del mapa',
+      description:
+          'Dibuja calles, rutas y lugares. Personaliza el mapa del registro y revisa propuestas.',
+      group: 'App cliente',
+      icon: Icons.edit_location_alt_rounded,
+      accent: BojoAdminColors.green,
+      builder: (_) => const AdminMapaScreen(),
+    ),
     _AdminModule(
       title: 'Catálogo central',
       description: 'Productos, precios, unidades, categorías y fotografías.',
@@ -187,20 +208,38 @@ class _DashboardAdminScreenState extends State<DashboardAdminScreen> {
 
   @override
   void dispose() {
+    _metrics.dispose();
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
   }
 
   Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isAdminLoggedIn', false);
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, '/login_admin', (_) => false);
+    await FirebaseAuth.instance.signOut();
   }
 
   void _open(_AdminModule module) {
-    Navigator.of(context).push(MaterialPageRoute(builder: module.builder));
+    // Estos módulos fueron diseñados sin AppBar. En Windows eso dejaba al
+    // usuario sin un botón visible para regresar al panel.
+    const modulesSinAppBar = <String>{
+      'Estudio del mapa',
+      'Catálogo central',
+      'Banners y campañas',
+      'Comunicaciones',
+      'Excel Hub',
+      'Monitor de sync',
+      'Dispositivos',
+      'Directorio de clientes',
+    };
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (routeContext) {
+          final page = module.builder(routeContext);
+          if (!modulesSinAppBar.contains(module.title)) return page;
+          return AdminModuleFrame(title: module.title, child: page);
+        },
+      ),
+    );
   }
 
   _AdminModule _module(String title) {
@@ -317,7 +356,7 @@ class _DashboardAdminScreenState extends State<DashboardAdminScreen> {
           trailing: _WindowAction(
             icon: Icons.refresh_rounded,
             label: 'Actualizar',
-            onTap: () => setState(() {}),
+            onTap: () => _metrics.refrescar(),
           ),
         ),
         const SizedBox(height: 18),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -940,7 +942,171 @@ class _DetalleClienteSheetState extends State<_DetalleClienteSheet> {
         ),
         if (resumen['calificacion'] != null)
           _datoFila(Icons.star_rounded, 'Calificación', '${(resumen['calificacion'] as double).toStringAsFixed(1)} ★'),
+        const SizedBox(height: 20),
+        // Acciones
+        _seccionTitulo('Acciones'),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: ElevatedButton.icon(
+            onPressed: _dialogoCambiarContrasena,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _amber,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: const Icon(Icons.lock_reset_rounded, size: 18),
+            label: Text(
+              'Cambiar contraseña',
+              style: GoogleFonts.dmSans(
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+
+  String _hashPassword(String pass) =>
+      sha256.convert(utf8.encode(pass.trim())).toString();
+
+  Future<void> _dialogoCambiarContrasena() async {
+    final c = widget.cliente;
+    final ctrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    bool guardando = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Text(
+            'Cambiar contraseña',
+            style: GoogleFonts.dmSans(fontWeight: FontWeight.w800, color: _ink),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Cliente: ${c.nombre.isEmpty ? 'Sin nombre' : c.nombre}\nCI: ${c.cedula}',
+                style: GoogleFonts.dmSans(color: _muted, fontSize: 12),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: ctrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: 'Nueva contraseña (mín. 6)',
+                  filled: true,
+                  fillColor: Colors.grey.shade100,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: confirmCtrl,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: 'Confirmar contraseña',
+                  filled: true,
+                  fillColor: Colors.grey.shade100,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancelar', style: GoogleFonts.dmSans(color: _muted)),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: _green),
+              onPressed: guardando
+                  ? null
+                  : () async {
+                      final nueva = ctrl.text.trim();
+                      final confirm = confirmCtrl.text.trim();
+                      if (nueva.length < 6) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'La contraseña debe tener mínimo 6 caracteres.',
+                              style: GoogleFonts.dmSans(),
+                            ),
+                            backgroundColor: Colors.redAccent,
+                          ),
+                        );
+                        return;
+                      }
+                      if (nueva != confirm) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Las contraseñas no coinciden.',
+                              style: GoogleFonts.dmSans(),
+                            ),
+                            backgroundColor: Colors.redAccent,
+                          ),
+                        );
+                        return;
+                      }
+                      setDialogState(() => guardando = true);
+                      try {
+                        await widget.db
+                            .collection('clientes_app')
+                            .doc(c.cedula)
+                            .set({'contrasena_hash': _hashPassword(nueva)},
+                                SetOptions(merge: true));
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Contraseña actualizada para ${c.nombre}.',
+                              style: GoogleFonts.dmSans(
+                                  fontWeight: FontWeight.w600),
+                            ),
+                            backgroundColor: _green,
+                          ),
+                        );
+                      } catch (e) {
+                        setDialogState(() => guardando = false);
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(
+                              content: Text('Error: $e',
+                                  style: GoogleFonts.dmSans()),
+                              backgroundColor: Colors.redAccent,
+                            ),
+                          );
+                        }
+                      }
+                    },
+              child: guardando
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white))
+                  : Text('Guardar',
+                      style: GoogleFonts.dmSans(fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

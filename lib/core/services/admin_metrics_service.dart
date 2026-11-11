@@ -42,12 +42,62 @@ class AdminMetricsService {
   AdminMetricsService({FirebaseFirestore? db})
       : _db = db ?? FirebaseFirestore.instance;
 
+  StreamController<AdminMetricsSnapshot>? _controller;
+  AdminMetricsSnapshot? _ultimo;
+  Timer? _refresco;
+  bool _cargando = false;
+
+  /// Stream compartido: no vuelve a ejecutar `load()` en cada rebuild.
+  /// Mantiene un único timer y una única suscripción mientras haya oyentes.
   Stream<AdminMetricsSnapshot> watch(
-      {Duration refresh = const Duration(minutes: 5)}) async* {
-    yield await load();
-    await for (final _ in Stream.periodic(refresh)) {
-      yield await load();
+      {Duration refresh = const Duration(minutes: 5)}) {
+    final controller = _controller ??=
+        StreamController<AdminMetricsSnapshot>.broadcast(
+      onListen: () {
+        _refresco?.cancel();
+        _recargar();
+        _refresco = Timer.periodic(refresh, (_) => _recargar());
+      },
+      onCancel: () {
+        if (!(_controller?.hasListener ?? false)) {
+          _refresco?.cancel();
+          _refresco = null;
+        }
+      },
+    );
+
+    final actual = _ultimo;
+    if (actual != null) {
+      scheduleMicrotask(() {
+        if (!controller.isClosed) controller.add(actual);
+      });
     }
+    return controller.stream;
+  }
+
+  /// Fuerza una recarga (botón "Actualizar").
+  Future<void> refrescar() => _recargar();
+
+  Future<void> _recargar() async {
+    if (_cargando) return;
+    _cargando = true;
+    try {
+      final snap = await load();
+      _ultimo = snap;
+      final controller = _controller;
+      if (controller != null && !controller.isClosed) {
+        controller.add(snap);
+      }
+    } finally {
+      _cargando = false;
+    }
+  }
+
+  void dispose() {
+    _refresco?.cancel();
+    _refresco = null;
+    _controller?.close();
+    _controller = null;
   }
 
   Future<AdminMetricsSnapshot> load() async {
