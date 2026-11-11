@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../services/callable_service.dart';
+
 class AsociadosPersonalSection extends StatefulWidget {
   const AsociadosPersonalSection({super.key});
 
@@ -19,6 +21,7 @@ class _AsociadosPersonalSectionState extends State<AsociadosPersonalSection> {
   final _searchController = TextEditingController();
   String _filter = 'Todos';
   bool _showInactive = true;
+  bool _migrandoPines = false;
 
   CollectionReference<Map<String, dynamic>> get _ref =>
       FirebaseFirestore.instance.collection('asociados');
@@ -81,11 +84,62 @@ class _AsociadosPersonalSectionState extends State<AsociadosPersonalSection> {
     return !result.docs.any((doc) => doc.id != excludingId);
   }
 
-  Future<void> _save({String? id, required Map<String, dynamic> data}) async {
+  Future<String> _save({String? id, required Map<String, dynamic> data}) async {
     if (id == null) {
-      await _ref.add(data);
+      final doc = await _ref.add(data);
+      return doc.id;
     } else {
       await _ref.doc(id).update(data);
+      return id;
+    }
+  }
+
+  Future<void> _guardarPin(String asociadoId, String pin) async {
+    await llamarFuncion('definirPinAsociado', {
+      'asociadoId': asociadoId,
+      'pin': pin.trim(),
+    });
+  }
+
+  Future<void> _migrarPines() async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Proteger los PIN de acceso'),
+        content: const Text(
+          'Se guardarán los PIN actuales como hashes privados y se eliminarán de las fichas de personal. Después, cada socio ingresará con su cédula y PIN. Esta operación no cambia ni restablece los PIN.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Proteger PIN'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true || !mounted || _migrandoPines) return;
+
+    setState(() => _migrandoPines = true);
+    try {
+      final data = await llamarFuncion<Map<String, dynamic>>(
+        'migrarCredencialesAsociados',
+      ).timeout(const Duration(seconds: 90));
+      final migrados = (data?['migrated'] as num?)?.toInt() ?? 0;
+      _snack(
+        migrados == 0
+            ? 'No había PIN en texto claro por migrar.'
+            : 'Se protegieron $migrados PIN. Ya pueden iniciar sesión con cédula y PIN.',
+      );
+    } on FuncionException catch (error) {
+      _snack(error.message, error: true);
+    } catch (error) {
+      _snack('No se pudieron migrar los PIN: $error', error: true);
+    } finally {
+      if (mounted) setState(() => _migrandoPines = false);
     }
   }
 
@@ -143,21 +197,19 @@ class _AsociadosPersonalSectionState extends State<AsociadosPersonalSection> {
         'updated_at': FieldValue.serverTimestamp(),
       };
 
-      if (result.newPin.trim().isNotEmpty) {
-        payload['clave'] = result.newPin.trim();
-      }
-
       if (result.paymentData != null) {
         payload['pago_movil'] = result.paymentData;
       }
 
       if (id == null) {
-        payload['clave'] = result.newPin.trim();
         payload['fecha_registro'] = FieldValue.serverTimestamp();
         payload['ultima_conexion'] = null;
       }
 
-      await _save(id: id, data: payload);
+      final savedId = await _save(id: id, data: payload);
+      if (result.newPin.trim().isNotEmpty) {
+        await _guardarPin(savedId, result.newPin);
+      }
       _snack(
         id == null
             ? 'Asociado creado correctamente.'
@@ -202,12 +254,12 @@ class _AsociadosPersonalSectionState extends State<AsociadosPersonalSection> {
         'estado': 'activo',
         'whatsapp': result.whatsapp.isEmpty ? null : result.whatsapp,
         'delivery': delivery,
-        'clave': result.pin,
         'fecha_registro': FieldValue.serverTimestamp(),
         'ultima_conexion': null,
       };
 
-      await _save(data: payload);
+      final savedId = await _save(data: payload);
+      await _guardarPin(savedId, result.pin);
       _snack('Delivery registrado correctamente.');
     } catch (e) {
       _snack('No se pudo guardar el delivery: $e', error: true);
@@ -372,6 +424,33 @@ class _AsociadosPersonalSectionState extends State<AsociadosPersonalSection> {
                             label: const Text('Nuevo Delivery'),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: OutlinedButton.icon(
+                          onPressed: _migrandoPines ? null : _migrarPines,
+                          icon: _migrandoPines
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.lock_reset_rounded, size: 18),
+                          label: Text(
+                            _migrandoPines
+                                ? 'Protegiendo PIN…'
+                                : 'Proteger PIN existentes',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _green,
+                            side: BorderSide(
+                              color: _green.withValues(alpha: .35),
+                            ),
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 18),
                       Wrap(
@@ -1720,14 +1799,14 @@ class _DeliveryEditorDialogState extends State<_DeliveryEditorDialog> {
   }
 
   Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _loadZones() async {
-    final snap =
-        await FirebaseFirestore.instance.collection('delivery_zonas').get();
-    final zones =
-        snap.docs.where((d) => d.data()['activo'] != false).toList();
+    final snap = await FirebaseFirestore.instance
+        .collection('delivery_zonas')
+        .get();
+    final zones = snap.docs.where((d) => d.data()['activo'] != false).toList();
     zones.sort(
-      (a, b) => (a.data()['nombre'] ?? '')
-          .toString()
-          .compareTo((b.data()['nombre'] ?? '').toString()),
+      (a, b) => (a.data()['nombre'] ?? '').toString().compareTo(
+        (b.data()['nombre'] ?? '').toString(),
+      ),
     );
     return zones;
   }
@@ -1803,10 +1882,7 @@ class _DeliveryEditorDialogState extends State<_DeliveryEditorDialog> {
                       color: _orange.withValues(alpha: .10),
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    child: const Icon(
-                      Icons.motorcycle_rounded,
-                      color: _orange,
-                    ),
+                    child: const Icon(Icons.motorcycle_rounded, color: _orange),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -1846,21 +1922,37 @@ class _DeliveryEditorDialogState extends State<_DeliveryEditorDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _field(_nameCtrl, 'Nombre completo',
-                        Icons.person_outline_rounded),
+                    _field(
+                      _nameCtrl,
+                      'Nombre completo',
+                      Icons.person_outline_rounded,
+                    ),
                     const SizedBox(height: 12),
-                    _field(_cedulaCtrl, 'Cédula', Icons.badge_outlined,
-                        keyboard: TextInputType.number),
+                    _field(
+                      _cedulaCtrl,
+                      'Cédula',
+                      Icons.badge_outlined,
+                      keyboard: TextInputType.number,
+                    ),
                     const SizedBox(height: 12),
-                    _field(_whatsappCtrl, 'WhatsApp (opcional)',
-                        Icons.phone_outlined,
-                        keyboard: TextInputType.phone),
+                    _field(
+                      _whatsappCtrl,
+                      'WhatsApp (opcional)',
+                      Icons.phone_outlined,
+                      keyboard: TextInputType.phone,
+                    ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _sede,
-                      decoration: _inputDecoration('Sede', Icons.storefront_outlined),
+                      decoration: _inputDecoration(
+                        'Sede',
+                        Icons.storefront_outlined,
+                      ),
                       items: const [
-                        DropdownMenuItem(value: 'Sanare', child: Text('Sanare')),
+                        DropdownMenuItem(
+                          value: 'Sanare',
+                          child: Text('Sanare'),
+                        ),
                         DropdownMenuItem(value: 'Bojó', child: Text('Bojó')),
                       ],
                       onChanged: (v) => setState(() => _sede = v ?? _sede),
@@ -1875,8 +1967,11 @@ class _DeliveryEditorDialogState extends State<_DeliveryEditorDialog> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _field(_motoCtrl, 'Moto / vehículo',
-                        Icons.two_wheeler_rounded),
+                    _field(
+                      _motoCtrl,
+                      'Moto / vehículo',
+                      Icons.two_wheeler_rounded,
+                    ),
                     const SizedBox(height: 12),
                     _field(_plateCtrl, 'Placa', Icons.pin_outlined),
                     const SizedBox(height: 20),
@@ -1889,18 +1984,22 @@ class _DeliveryEditorDialogState extends State<_DeliveryEditorDialog> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _field(_pinCtrl, 'PIN (4-6 dígitos)', Icons.lock_outline,
-                        keyboard: TextInputType.number),
+                    _field(
+                      _pinCtrl,
+                      'PIN (4-6 dígitos)',
+                      Icons.lock_outline,
+                      keyboard: TextInputType.number,
+                    ),
                     const SizedBox(height: 20),
                     FutureBuilder<
-                        List<QueryDocumentSnapshot<Map<String, dynamic>>>>(
+                      List<QueryDocumentSnapshot<Map<String, dynamic>>>
+                    >(
                       future: _loadZones(),
                       builder: (context, snapshot) {
                         if (!snapshot.hasData) {
                           return const Padding(
                             padding: EdgeInsets.all(18),
-                            child:
-                                Center(child: CircularProgressIndicator()),
+                            child: Center(child: CircularProgressIndicator()),
                           );
                         }
                         final zones = snapshot.data!;
@@ -1909,17 +2008,17 @@ class _DeliveryEditorDialogState extends State<_DeliveryEditorDialog> {
                           decoration: BoxDecoration(
                             color: const Color(0xFFF8FAFC),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: const Color(0xFFE2E8F0),
-                            ),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.location_on_outlined,
-                                      color: _orange),
+                                  const Icon(
+                                    Icons.location_on_outlined,
+                                    color: _orange,
+                                  ),
                                   const SizedBox(width: 8),
                                   Text(
                                     'Zonas de cobertura',
@@ -1954,17 +2053,16 @@ class _DeliveryEditorDialogState extends State<_DeliveryEditorDialog> {
                                     for (final zone in zones)
                                       FilterChip(
                                         label: Text(
-                                          zone.data()['nombre']
-                                                  ?.toString() ??
+                                          zone.data()['nombre']?.toString() ??
                                               'Zona',
                                         ),
-                                        selected: _selectedZones
-                                            .contains(zone.id),
+                                        selected: _selectedZones.contains(
+                                          zone.id,
+                                        ),
                                         onSelected: (selected) => setState(
                                           () => selected
                                               ? _selectedZones.add(zone.id)
-                                              : _selectedZones
-                                                  .remove(zone.id),
+                                              : _selectedZones.remove(zone.id),
                                         ),
                                       ),
                                   ],
@@ -1985,8 +2083,7 @@ class _DeliveryEditorDialogState extends State<_DeliveryEditorDialog> {
                 children: [
                   Expanded(
                     child: GestureDetector(
-                      onTap:
-                          _saving ? null : () => Navigator.pop(context),
+                      onTap: _saving ? null : () => Navigator.pop(context),
                       child: Container(
                         height: 48,
                         decoration: BoxDecoration(
@@ -2012,9 +2109,7 @@ class _DeliveryEditorDialogState extends State<_DeliveryEditorDialog> {
                       child: Container(
                         height: 48,
                         decoration: BoxDecoration(
-                          color: _saving
-                              ? const Color(0xFF9CA3AF)
-                              : _orange,
+                          color: _saving ? const Color(0xFF9CA3AF) : _orange,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         alignment: Alignment.center,
