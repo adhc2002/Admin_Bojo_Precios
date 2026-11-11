@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/image_service.dart';
+import 'presentaciones_catalogo_editor.dart';
 
 class EditProductDialog extends StatefulWidget {
   final String docId;
@@ -29,10 +30,9 @@ class _EditProductDialogState extends State<EditProductDialog> {
   late TextEditingController _pasoCtrl;
   late TextEditingController _limiteIndividualCtrl;
   List<Map<String, dynamic>> _unidadesAlternas = [];
-  List<String> _codigosAlternos = [];
+  List<Map<String, dynamic>> _presentacionesCatalogo = [];
   bool _subiendoImagen = false;
   late TextEditingController _factorCtrl;
-  late TextEditingController _codCtrl;
   String? _unidadPresentacion;
 
   final Color _primaryColor = const Color(0xFF10B981);
@@ -43,7 +43,6 @@ class _EditProductDialogState extends State<EditProductDialog> {
   void initState() {
     super.initState();
     _factorCtrl = TextEditingController();
-    _codCtrl = TextEditingController();
     _nombreCtrl = TextEditingController(
       text: widget.currentData['nombre'] ?? '',
     );
@@ -74,7 +73,8 @@ class _EditProductDialogState extends State<EditProductDialog> {
                 : '1'),
     );
 
-    final limiteInd = (widget.currentData['limite_individual'] as num?)?.toDouble();
+    final limiteInd = (widget.currentData['limite_individual'] as num?)
+        ?.toDouble();
     _limiteIndividualCtrl = TextEditingController(
       text: limiteInd != null
           ? (limiteInd == limiteInd.roundToDouble()
@@ -88,10 +88,24 @@ class _EditProductDialogState extends State<EditProductDialog> {
         widget.currentData['unidades_alternas'],
       );
     }
-    if (widget.currentData['codigos_adicionales'] != null) {
-      _codigosAlternos = List<String>.from(
-        widget.currentData['codigos_adicionales'],
+    final presentaciones = widget.currentData['presentaciones_catalogo'];
+    if (presentaciones is List && presentaciones.isNotEmpty) {
+      _presentacionesCatalogo = presentaciones
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    } else {
+      final codigos = List<String>.from(
+        widget.currentData['codigos_adicionales'] ?? const [],
       );
+      _presentacionesCatalogo = [
+        for (var i = 0; i < codigos.length; i++)
+          {
+            'codigo': codigos[i],
+            'nombre': 'Presentación ${i + 1}',
+            'imageUrl': '',
+          },
+      ];
     }
   }
 
@@ -105,7 +119,6 @@ class _EditProductDialogState extends State<EditProductDialog> {
     _pasoCtrl.dispose();
     _limiteIndividualCtrl.dispose();
     _factorCtrl.dispose();
-    _codCtrl.dispose();
     super.dispose();
   }
 
@@ -113,8 +126,7 @@ class _EditProductDialogState extends State<EditProductDialog> {
     final valor = double.tryParse(_pasoCtrl.text.trim().replaceAll(',', '.'));
     if (valor == null || valor <= 0) {
       final u = _unidadCtrl.text.toLowerCase().trim();
-      final esGramos =
-          u == 'g' || u == 'gr' || u == 'gramo' || u == 'gramos';
+      final esGramos = u == 'g' || u == 'gr' || u == 'gramo' || u == 'gramos';
       if (esGramos) return 50.0;
       return _seVendePorPeso ? 0.5 : 1.0;
     }
@@ -124,10 +136,7 @@ class _EditProductDialogState extends State<EditProductDialog> {
   void _mostrarError(String mensaje) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(mensaje),
-        backgroundColor: Colors.red,
-      ),
+      SnackBar(content: Text(mensaje), backgroundColor: Colors.red),
     );
   }
 
@@ -141,7 +150,8 @@ class _EditProductDialogState extends State<EditProductDialog> {
       setState(() => _subiendoImagen = true);
 
       final url = await _imageService.uploadImageToCloudinary(image);
-      if (url == null || url.isEmpty) throw Exception('Cloudinary no devolvió URL');
+      if (url == null || url.isEmpty)
+        throw Exception('Cloudinary no devolvió URL');
 
       setState(() {
         _imageCtrl.text = url;
@@ -150,7 +160,10 @@ class _EditProductDialogState extends State<EditProductDialog> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Imagen subida correctamente'), backgroundColor: Color(0xFF10B981)),
+          const SnackBar(
+            content: Text('Imagen subida correctamente'),
+            backgroundColor: Color(0xFF10B981),
+          ),
         );
       }
     } catch (e) {
@@ -172,13 +185,19 @@ class _EditProductDialogState extends State<EditProductDialog> {
       final update = <String, dynamic>{
         'nombre': _nombreCtrl.text.trim(),
         'imageUrl': _imageCtrl.text.trim(),
-        'precio': double.tryParse(_precioCtrl.text.trim().replaceAll(',', '.')) ?? 0.0,
+        'precio':
+            double.tryParse(_precioCtrl.text.trim().replaceAll(',', '.')) ??
+            0.0,
         'unidad': _unidadCtrl.text.trim(),
         'categoria': _categoriaCtrl.text.trim(),
         'seVendePorPeso': _seVendePorPeso,
         'paso': _pasoActual,
         'unidades_alternas': _unidadesAlternas,
-        'codigos_adicionales': _codigosAlternos,
+        'presentaciones_catalogo': _presentacionesCatalogo,
+        'codigos_adicionales': _presentacionesCatalogo
+            .map((item) => item['codigo']?.toString() ?? '')
+            .where((codigo) => codigo.isNotEmpty)
+            .toList(),
       };
 
       if (limiteRaw.isEmpty || limiteVal == null || limiteVal < 0) {
@@ -326,11 +345,26 @@ class _EditProductDialogState extends State<EditProductDialog> {
                                           ),
                                         ),
                                       ),
-                                      onPressed: _subiendoImagen ? null : _subirImagen,
+                                      onPressed: _subiendoImagen
+                                          ? null
+                                          : _subirImagen,
                                       icon: _subiendoImagen
-                                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF10B981)))
-                                          : const Icon(Icons.cloud_upload_rounded),
-                                      label: Text(_subiendoImagen ? 'Subiendo...' : 'Subir Nueva Foto'),
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Color(0xFF10B981),
+                                              ),
+                                            )
+                                          : const Icon(
+                                              Icons.cloud_upload_rounded,
+                                            ),
+                                      label: Text(
+                                        _subiendoImagen
+                                            ? 'Subiendo...'
+                                            : 'Subir Nueva Foto',
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -463,12 +497,23 @@ class _EditProductDialogState extends State<EditProductDialog> {
                                   inactiveTrackColor: Colors.black26,
                                   onChanged: (v) => setState(() {
                                     _seVendePorPeso = v;
-                                    final u = _unidadCtrl.text.toLowerCase().trim();
-                                    final esGramos = u == 'g' || u == 'gr' || u == 'gramo' || u == 'gramos';
+                                    final u = _unidadCtrl.text
+                                        .toLowerCase()
+                                        .trim();
+                                    final esGramos =
+                                        u == 'g' ||
+                                        u == 'gr' ||
+                                        u == 'gramo' ||
+                                        u == 'gramos';
                                     final actual = _pasoCtrl.text.trim();
-                                    if (actual.isEmpty || actual == '0.5' || actual == '1' || actual == '50') {
+                                    if (actual.isEmpty ||
+                                        actual == '0.5' ||
+                                        actual == '1' ||
+                                        actual == '50') {
                                       if (v) {
-                                        _pasoCtrl.text = esGramos ? '50' : '0.5';
+                                        _pasoCtrl.text = esGramos
+                                            ? '50'
+                                            : '0.5';
                                       } else {
                                         _pasoCtrl.text = '1';
                                       }
@@ -486,7 +531,8 @@ class _EditProductDialogState extends State<EditProductDialog> {
                                     ),
                                 decoration: _inputDecoration(
                                   'Paso de cantidad (+/-)',
-                                  hint: '1 · 0.5 · 50 (gramos) · 0.25 (papel entre 4)',
+                                  hint:
+                                      '1 · 0.5 · 50 (gramos) · 0.25 (papel entre 4)',
                                   icon: Icons.add_rounded,
                                 ),
                               ),
@@ -618,8 +664,7 @@ class _EditProductDialogState extends State<EditProductDialog> {
                             (e) => DropdownMenuItem(value: e, child: Text(e)),
                           )
                           .toList(),
-                      onChanged: (v) =>
-                          setState(() => _unidadPresentacion = v),
+                      onChanged: (v) => setState(() => _unidadPresentacion = v),
                     ),
                   ),
                   const SizedBox(width: 15),
@@ -651,7 +696,9 @@ class _EditProductDialogState extends State<EditProductDialog> {
                           return;
                         }
                         if (factor == null || factor <= 0) {
-                          _mostrarError('Ingresa una cantidad válida (ej: 12).');
+                          _mostrarError(
+                            'Ingresa una cantidad válida (ej: 12).',
+                          );
                           return;
                         }
                         setState(() {
@@ -730,117 +777,12 @@ class _EditProductDialogState extends State<EditProductDialog> {
   Widget _buildCodigosTab() {
     return Padding(
       padding: const EdgeInsets.all(25),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white10),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.qr_code_scanner_rounded,
-                  color: Colors.white54,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Cód Principal: ${widget.docId}',
-                    style: GoogleFonts.inter(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: Colors.white70,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _codCtrl,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: _inputDecoration('Escanear nuevo código...'),
-                ),
-              ),
-              const SizedBox(width: 15),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _primaryColor.withValues(alpha: 0.1),
-                  foregroundColor: _primaryColor,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 16,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 0,
-                ),
-                onPressed: () {
-                  final texto = _codCtrl.text.trim();
-                  if (texto.isEmpty) {
-                    _mostrarError('Escribe un código para añadir.');
-                    return;
-                  }
-                  if (_codigosAlternos.contains(texto)) {
-                    _mostrarError('Ese código ya está en la lista.');
-                    return;
-                  }
-                  setState(() {
-                    _codigosAlternos.add(texto);
-                    _codCtrl.clear();
-                  });
-                },
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text(
-                  'Añadir',
-                  style: GoogleFonts.inter(fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: _codigosAlternos
-                    .map(
-                      (codigo) => Chip(
-                        label: Text(
-                          codigo,
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
-                        backgroundColor: Colors.white.withValues(alpha: 0.1),
-                        side: BorderSide.none,
-                        deleteIconColor: Colors.redAccent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        onDeleted: () =>
-                            setState(() => _codigosAlternos.remove(codigo)),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          ),
-        ],
+      child: PresentacionesCatalogoEditor(
+        key: const ValueKey('presentaciones-editor-dialog'),
+        items: _presentacionesCatalogo,
+        nombreProducto: _nombreCtrl.text,
+        dark: true,
+        onChanged: (items) => setState(() => _presentacionesCatalogo = items),
       ),
     );
   }

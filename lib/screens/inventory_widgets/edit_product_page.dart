@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'presentaciones_catalogo_editor.dart';
 
 class EditProductPage extends StatefulWidget {
   final String docId;
@@ -53,14 +54,13 @@ class _EditProductPageState extends State<EditProductPage> {
   late TextEditingController _pasoCtrl;
   late TextEditingController _limiteIndividualCtrl;
   List<Map<String, dynamic>> _unidadesAlternas = [];
-  List<String> _codigosAlternos = [];
+  List<Map<String, dynamic>> _presentacionesCatalogo = [];
 
   bool _saving = false;
   int _currentTab = 0;
   TabController? _tabController;
 
   late TextEditingController _factorCtrl;
-  late TextEditingController _codCtrl;
   String? _unidadPresentacion;
 
   // ===========================================================================
@@ -71,9 +71,12 @@ class _EditProductPageState extends State<EditProductPage> {
   void initState() {
     super.initState();
     _factorCtrl = TextEditingController();
-    _codCtrl = TextEditingController();
-    _nombreCtrl = TextEditingController(text: widget.currentData['nombre'] ?? '');
-    _imageCtrl = TextEditingController(text: widget.currentData['imageUrl'] ?? '');
+    _nombreCtrl = TextEditingController(
+      text: widget.currentData['nombre'] ?? '',
+    );
+    _imageCtrl = TextEditingController(
+      text: widget.currentData['imageUrl'] ?? '',
+    );
     _precioCtrl = TextEditingController(
       text: widget.currentData['precio'].toString(),
     );
@@ -96,7 +99,8 @@ class _EditProductPageState extends State<EditProductPage> {
                 : '1'),
     );
 
-    final limiteInd = (widget.currentData['limite_individual'] as num?)?.toDouble();
+    final limiteInd = (widget.currentData['limite_individual'] as num?)
+        ?.toDouble();
     _limiteIndividualCtrl = TextEditingController(
       text: limiteInd != null ? _formatPaso(limiteInd) : '',
     );
@@ -106,10 +110,24 @@ class _EditProductPageState extends State<EditProductPage> {
         widget.currentData['unidades_alternas'],
       );
     }
-    if (widget.currentData['codigos_adicionales'] != null) {
-      _codigosAlternos = List<String>.from(
-        widget.currentData['codigos_adicionales'],
+    final presentaciones = widget.currentData['presentaciones_catalogo'];
+    if (presentaciones is List && presentaciones.isNotEmpty) {
+      _presentacionesCatalogo = presentaciones
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    } else {
+      final codigos = List<String>.from(
+        widget.currentData['codigos_adicionales'] ?? const [],
       );
+      _presentacionesCatalogo = [
+        for (var i = 0; i < codigos.length; i++)
+          {
+            'codigo': codigos[i],
+            'nombre': 'Presentación ${i + 1}',
+            'imageUrl': '',
+          },
+      ];
     }
   }
 
@@ -125,7 +143,6 @@ class _EditProductPageState extends State<EditProductPage> {
     _pasoCtrl.dispose();
     _limiteIndividualCtrl.dispose();
     _factorCtrl.dispose();
-    _codCtrl.dispose();
     super.dispose();
   }
 
@@ -143,7 +160,9 @@ class _EditProductPageState extends State<EditProductPage> {
       setState(() => _currentTab = index);
     }
     final controller = _tabController;
-    if (controller != null && controller.length > index && controller.index != index) {
+    if (controller != null &&
+        controller.length > index &&
+        controller.index != index) {
       controller.animateTo(index);
     }
   }
@@ -157,8 +176,7 @@ class _EditProductPageState extends State<EditProductPage> {
     final valor = double.tryParse(_pasoCtrl.text.trim().replaceAll(',', '.'));
     if (valor == null || valor <= 0) {
       final u = _unidadCtrl.text.toLowerCase().trim();
-      final esGramos =
-          u == 'g' || u == 'gr' || u == 'gramo' || u == 'gramos';
+      final esGramos = u == 'g' || u == 'gr' || u == 'gramo' || u == 'gramos';
       if (esGramos) return 50.0;
       return _seVendePorPeso ? 0.5 : 1.0;
     }
@@ -180,13 +198,19 @@ class _EditProductPageState extends State<EditProductPage> {
       final update = <String, dynamic>{
         'nombre': _nombreCtrl.text.trim(),
         'imageUrl': _imageCtrl.text.trim(),
-        'precio': double.tryParse(_precioCtrl.text.trim().replaceAll(',', '.')) ?? 0.0,
+        'precio':
+            double.tryParse(_precioCtrl.text.trim().replaceAll(',', '.')) ??
+            0.0,
         'unidad': _unidadCtrl.text.trim(),
         'categoria': _categoriaCtrl.text.trim(),
         'seVendePorPeso': _seVendePorPeso,
         'paso': _pasoActual,
         'unidades_alternas': _unidadesAlternas,
-        'codigos_adicionales': _codigosAlternos,
+        'presentaciones_catalogo': _presentacionesCatalogo,
+        'codigos_adicionales': _presentacionesCatalogo
+            .map((item) => item['codigo']?.toString() ?? '')
+            .where((codigo) => codigo.isNotEmpty)
+            .toList(),
       };
 
       if (limiteRaw.isEmpty || limiteVal == null || limiteVal < 0) {
@@ -208,7 +232,10 @@ class _EditProductPageState extends State<EditProductPage> {
             SnackBar(
               content: Text(
                 'Producto guardado.',
-                style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600),
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               backgroundColor: _green,
               behavior: SnackBarBehavior.floating,
@@ -229,7 +256,10 @@ class _EditProductPageState extends State<EditProductPage> {
             SnackBar(
               content: Text(
                 'No se pudo guardar.',
-                style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600),
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               backgroundColor: _red,
               behavior: SnackBarBehavior.floating,
@@ -352,10 +382,7 @@ class _EditProductPageState extends State<EditProductPage> {
               ],
             ),
           ),
-          _SaveButton(
-            saving: _saving,
-            onTap: _guardar,
-          ),
+          _SaveButton(saving: _saving, onTap: _guardar),
         ],
       ),
     );
@@ -455,7 +482,10 @@ class _EditProductPageState extends State<EditProductPage> {
                 top: 8,
                 right: 8,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: .45),
                     borderRadius: BorderRadius.circular(8),
@@ -621,8 +651,7 @@ class _EditProductPageState extends State<EditProductPage> {
                       options: opciones,
                       hint: 'Presentación',
                       value: dropdownValue,
-                      onChanged: (v) =>
-                          setState(() => _unidadPresentacion = v),
+                      onChanged: (v) => setState(() => _unidadPresentacion = v),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -765,9 +794,8 @@ class _EditProductPageState extends State<EditProductPage> {
                               ),
                             ),
                             GestureDetector(
-                              onTap: () => setState(
-                                () => _unidadesAlternas.removeAt(i),
-                              ),
+                              onTap: () =>
+                                  setState(() => _unidadesAlternas.removeAt(i)),
                               child: Container(
                                 width: 28,
                                 height: 28,
@@ -800,200 +828,12 @@ class _EditProductPageState extends State<EditProductPage> {
   Widget _buildCodigosTab() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 18, 28, 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: _paperSoft,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _ink.withValues(alpha: .045)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: _greenSoft,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Icon(
-                    Icons.qr_code_scanner_rounded,
-                    color: _green,
-                    size: 15,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Código Principal',
-                        style: GoogleFonts.dmSans(
-                          color: _muted,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        widget.docId,
-                        style: GoogleFonts.dmSans(
-                          color: _ink,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _buildField(
-                  controller: _codCtrl,
-                  label: 'Nuevo código...',
-                  icon: Icons.qr_code_rounded,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Material(
-                color: _greenSoft,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  onTap: () {
-                    final texto = _codCtrl.text.trim();
-                    if (texto.isEmpty) {
-                      _snackError('Escribe un código para añadir.');
-                      return;
-                    }
-                    if (_codigosAlternos.contains(texto)) {
-                      _snackError('Ese código ya está en la lista.');
-                      return;
-                    }
-                    setState(() {
-                      _codigosAlternos.add(texto);
-                      _codCtrl.clear();
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _greenSoft,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.add_rounded, color: _green, size: 16),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Añadir',
-                          style: GoogleFonts.dmSans(
-                            color: _green,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: _paper,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _ink.withValues(alpha: .045)),
-              ),
-              child: _codigosAlternos.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.qr_code_rounded,
-                            color: _muted.withValues(alpha: .3),
-                            size: 32,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Sin códigos adicionales',
-                            style: GoogleFonts.dmSans(
-                              color: _muted,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(12),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: _codigosAlternos
-                            .map(
-                              (codigo) => Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _paperSoft,
-                                  borderRadius: BorderRadius.circular(9),
-                                  border: Border.all(
-                                    color: _ink.withValues(alpha: .06),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      codigo,
-                                      style: GoogleFonts.dmSans(
-                                        color: _ink,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    GestureDetector(
-                                      onTap: () => setState(
-                                        () => _codigosAlternos.remove(codigo),
-                                      ),
-                                      child: Icon(
-                                        Icons.close_rounded,
-                                        color: _red,
-                                        size: 13,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ),
-            ),
-          ),
-        ],
+      child: PresentacionesCatalogoEditor(
+        key: const ValueKey('presentaciones-editor-page'),
+        items: _presentacionesCatalogo,
+        nombreProducto: _nombreCtrl.text,
+        dark: false,
+        onChanged: (items) => setState(() => _presentacionesCatalogo = items),
       ),
     );
   }
@@ -1010,10 +850,7 @@ class _EditProductPageState extends State<EditProductPage> {
         SnackBar(
           content: Text(
             mensaje,
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+            style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600),
           ),
           backgroundColor: _red,
           behavior: SnackBarBehavior.floating,
@@ -1048,18 +885,22 @@ class _EditProductPageState extends State<EditProductPage> {
         hintText: hint,
         prefixText: prefix,
         labelStyle: GoogleFonts.dmSans(color: _muted, fontSize: 11),
-        hintStyle: GoogleFonts.dmSans(color: _muted.withValues(alpha: .5), fontSize: 11),
+        hintStyle: GoogleFonts.dmSans(
+          color: _muted.withValues(alpha: .5),
+          fontSize: 11,
+        ),
         prefixStyle: GoogleFonts.dmSans(
           color: _ink,
           fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
-        prefixIcon: icon != null
-            ? Icon(icon, color: _muted, size: 17)
-            : null,
+        prefixIcon: icon != null ? Icon(icon, color: _muted, size: 17) : null,
         filled: true,
         fillColor: _paper,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(13),
           borderSide: const BorderSide(color: Color(0x1417332A)),
@@ -1106,10 +947,17 @@ class _EditProductPageState extends State<EditProductPage> {
           decoration: InputDecoration(
             labelText: 'Pasillo / Categoría',
             labelStyle: GoogleFonts.dmSans(color: _muted, fontSize: 11),
-            prefixIcon: const Icon(Icons.category_outlined, color: _muted, size: 17),
+            prefixIcon: const Icon(
+              Icons.category_outlined,
+              color: _muted,
+              size: 17,
+            ),
             filled: true,
             fillColor: _paper,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(13),
               borderSide: const BorderSide(color: Color(0x1417332A)),
@@ -1156,7 +1004,10 @@ class _EditProductPageState extends State<EditProductPage> {
         hintStyle: GoogleFonts.dmSans(color: _muted, fontSize: 11),
         filled: true,
         fillColor: _paper,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(13),
           borderSide: const BorderSide(color: Color(0x1417332A)),
@@ -1211,9 +1062,13 @@ class _EditProductPageState extends State<EditProductPage> {
         onChanged: (v) => setState(() {
           _seVendePorPeso = v;
           final u = _unidadCtrl.text.toLowerCase().trim();
-          final esGramos = u == 'g' || u == 'gr' || u == 'gramo' || u == 'gramos';
+          final esGramos =
+              u == 'g' || u == 'gr' || u == 'gramo' || u == 'gramos';
           final actual = _pasoCtrl.text.trim();
-          if (actual.isEmpty || actual == '0.5' || actual == '1' || actual == '50') {
+          if (actual.isEmpty ||
+              actual == '0.5' ||
+              actual == '1' ||
+              actual == '50') {
             if (v) {
               _pasoCtrl.text = esGramos ? '50' : '0.5';
             } else {
@@ -1233,18 +1088,15 @@ class _EditProductPageState extends State<EditProductPage> {
           controller: _pasoCtrl,
           label: 'Paso de cantidad (incremento +/-)',
           icon: Icons.add_rounded,
-          hint: '1 = enteros · 0.5 = medio kg · 50 = gramos · 0.25 = 1 de 4 (papel)',
+          hint:
+              '1 = enteros · 0.5 = medio kg · 50 = gramos · 0.25 = 1 de 4 (papel)',
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
         ),
         const SizedBox(height: 6),
         Text(
           'Ejemplos: papel x4 la bolsa → paso 0.25 (vendes 1 hoja poniendo 0.25). '
           'Pollo/queso a granel → paso 0.1 o 0.5. Producto normal → 1.',
-          style: GoogleFonts.dmSans(
-            color: _muted,
-            fontSize: 10,
-            height: 1.35,
-          ),
+          style: GoogleFonts.dmSans(color: _muted, fontSize: 10, height: 1.35),
         ),
       ],
     );
@@ -1266,11 +1118,7 @@ class _EditProductPageState extends State<EditProductPage> {
           'Reserva esta cantidad de stock para este producto en cada sede '
           '(no se puede vender hasta que baje del límite). '
           'Deja vacío para que aplique el límite global (header LÍMITE).',
-          style: GoogleFonts.dmSans(
-            color: _muted,
-            fontSize: 10,
-            height: 1.35,
-          ),
+          style: GoogleFonts.dmSans(color: _muted, fontSize: 10, height: 1.35),
         ),
       ],
     );
@@ -1282,10 +1130,7 @@ class _EditProductPageState extends State<EditProductPage> {
 // =============================================================================
 
 class _SaveButton extends StatelessWidget {
-  const _SaveButton({
-    required this.saving,
-    required this.onTap,
-  });
+  const _SaveButton({required this.saving, required this.onTap});
 
   final bool saving;
   final VoidCallback onTap;
@@ -1293,7 +1138,9 @@ class _SaveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: saving ? _EditProductPageState._muted.withValues(alpha: .3) : _EditProductPageState._green,
+      color: saving
+          ? _EditProductPageState._muted.withValues(alpha: .3)
+          : _EditProductPageState._green,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: saving ? null : onTap,
@@ -1302,7 +1149,9 @@ class _SaveButton extends StatelessWidget {
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
-            color: saving ? _EditProductPageState._muted.withValues(alpha: .3) : _EditProductPageState._green,
+            color: saving
+                ? _EditProductPageState._muted.withValues(alpha: .3)
+                : _EditProductPageState._green,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
