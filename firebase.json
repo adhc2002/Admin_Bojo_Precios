@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "productores-bojo-admin",
     "public": "build/web",
     "ignore": [
       "firebase.json",
